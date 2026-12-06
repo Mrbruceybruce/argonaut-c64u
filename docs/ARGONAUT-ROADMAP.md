@@ -1,5 +1,19 @@
 # Argonaut roadmap
 
+## Documentation application status — 6 December 2026 UTC
+
+The 95-line reconciliation is **applied locally, uncommitted and unpublished**;
+see the [application record](CURRENT-STATE.md#documentation-application-status--6-december-2026-utc).
+The 5 December entry below retains historical preparation wording.
+
+## Documentation reconciliation — 5 December 2026
+
+See the [current factual reconciliation](CURRENT-STATE.md#documentation-reconciliation--5-december-2026)
+for bounded R4 88/88 and topology 22/22 passes, gateway static FAIL with 0/119
+executed, historical RAID-path availability, the proposed workspace policy and
+unchanged #24/#49 obligations and release priorities. This is a proposed patch;
+application and publication remain pending. Dated checkpoints below are preserved.
+
 ## Verified publication and pending work — 25 November 2026 UTC
 
 The six-document reconciliation is published at `5a635d8d77a0bb790cde857bd917316f39185747`;

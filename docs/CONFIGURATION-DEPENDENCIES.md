@@ -1,5 +1,14 @@
 # Configuration dependency validation — Issue #25 / RM-007 foundation
 
+## Evidence availability reconciliation — 5 December 2026
+
+The [current reconciliation](CURRENT-STATE.md#documentation-reconciliation--5-december-2026)
+records Bruce's deletion report and verified absence of both RAID directory names.
+The archive and phone-video paths below are historical; their hashes and dated
+availability statements do not establish current recoverability or another copy.
+No recovery copy was verified. #24/#49 safety obligations and acceptance limits
+remain unchanged. This proposed documentation patch is not applied or published.
+
 ## Issue #49 closure and #24 handoff — 5 November 2026
 
 [Issue #49's final disposition](https://github.com/Mrbruceybruce/argonaut-c64u/issues/49#issuecomment-6675876895)

@@ -1,5 +1,89 @@
 # Current development state
 
+## Documentation application status — 6 December 2026 UTC
+
+The 95-line, three-document reconciliation is **applied locally, uncommitted and unpublished**.
+Its 5 December entries retain historical preparation wording; the temporary-workspace
+policy remains proposed. Manual publication and documentation/tracking synchronization remain pending.
+
+## Documentation reconciliation — 5 December 2026
+
+Preparation verified primary and live GitHub `development` at
+`c4ece70dfad6e750c89b139a2e82cb6d75d0dd7c`. The primary checkout is read-only;
+this reconciliation is a **proposed patch, not applied or published**. Earlier
+dated checkpoints below remain historical, including pre-R4 pending-test wording.
+
+Retained 25 November evidence was inspected without rerunning application tests.
+Under `/home/bruce/Documents/Argonaut-Evidence/Issue24/NativeFlash/`, the respective
+`consolidated-record.txt` and `cumulative-review.txt` records establish:
+
+- **R4 offline containment model: 88/88 PASS**, with bounded independent static
+  and runtime review PASS (`reviews/model-r4-20261125`, run `offline-r000004`).
+  This qualifies the fixed in-memory message model only; synthetic receipts are
+  not wire captures. Intentional journal faults and the corrected cleanup collector
+  retain their recorded limits, including restricted process visibility.
+- **Renewed socket topology: 22/22 PASS**, with cumulative independent review PASS
+  (`reviews/socket-runtime-renewal-20261125`, run `socket-bootstrap-r000004`).
+  This qualifies the fixed synthetic PING/PONG topology, denial/receipt checks and
+  bounded successful cleanup. Earlier 0/22, 0/22 and 1/22 attempts remain failures.
+  HTTP/FTP semantics, inherited-socket fault injection, host-launcher timeout and
+  external TERM/INT qualification are not established by these results.
+- **Synthetic HTTP/FTP gateway: independent static review FAIL; 0/119 tests
+  executed** (`reviews/synthetic-gateway-20261125`). The preserved R1 draft remains
+  unqualified and further work deferred pending a separately authorized correction.
+  FTP passive-grant expiry is checked before accept but not again before dispatch
+  after accept, client half-close or durable-acknowledgment waits. Missing cases
+  include expiry across those waits, concurrent data connections, consumed-grant
+  reuse, successful reconnect/new epoch with old-lease denial, and command-budget
+  exhaustion. The runner also fails to check terminal notifications, worker exit
+  status and stderr, so unexpected gateway crashes could be counted as refusals.
+  These are static findings; no gateway preflight or runtime qualification ran.
+
+These passes establish neither production integration nor physical C64U acceptance.
+Production Core observation, complete wire mediation, GUI/portal and native Flash
+chooser lifecycle qualification, actual save-path integration and applicable
+physical acceptance remain incomplete. The [missing-candidate preservation audit](ISSUE24-PRESERVATION-AUDIT.md)
+and its historical evidence gaps remain unresolved; later results do not restore
+missing original runs or prove complete checkout/cache equivalence.
+
+Bruce reports deleting `/Raid1_Drive/argonaut` and `/Raid1_Drive/Argonaut`.
+Inspection on 5 December found both absent on the accessible mounted RAID filesystem;
+the deletion itself and its timing were not independently observed. The Issue #49
+archive and phone-video paths in [the dated provenance record](CONFIGURATION-DEPENDENCIES.md#raid1-archive-and-provenance)
+are historical locations, unavailable there at inspection. Earlier “remains” and
+“preserved” wording describes those checkpoints. Historical hashes, findings,
+repository records and issue history remain recorded; they establish neither
+recoverability nor another surviving copy. No recovery copy was verified.
+
+**Proposed temporary-workspace policy only:** use `~/.local/state/argonaut` for
+retained work/evidence and `~/.cache/argonaut` for reproducible disposable scratch;
+avoid large workloads or long-term retention in RAM-backed `/tmp`. At inspection
+neither proposed directory exists. No migration or policy deployment is claimed.
+Closeout would classify and preserve unpublished work and unique evidence, verify
+any required retained copy and remaining dependencies, then identify cleanup-eligible
+scratch. Cleanup eligibility is not deletion approval; deleting an exact inventory
+still requires explicit owner authorization. Existing workspaces remain untouched.
+
+Live [Argonaut Development](https://github.com/users/Mrbruceybruce/projects/1) still
+lists #24 **Open / Backlog / P1 — High / Ultimate Menu** and #49
+**Closed / Done / P0 — Critical / Ultimate Menu**; #49's issue disposition is
+**Not planned**, not fixed. Its [handoff to #24](https://github.com/Mrbruceybruce/argonaut-c64u/issues/24#issuecomment-6675856802)
+retains criteria 1/4 only within their bounded completion; **2/3/5/6/7/8 remain
+unmet and unwaived**. Preserve category-wide LED Apply refusal and explicit-mode
+containment, unknown lockup trigger/state/sequence/root cause and indirect/Auto SID
+risks, Bruce's residual-risk ownership, incomplete C1, #48 tooling/evidence-only
+scope, #26 dependencies and RM-026/028/029 gates. Beige B 1581 remains NOT TESTED;
+the historical 114/115 result and bounded presentation-owner acceptance are unchanged.
+
+P0 stabilization remains the live priority (#18 In Progress; #23 Backlog).
+The existing [Linux-first development and release gates](DEVELOPMENT.md) for 1.10
+remain: deterministic regression, independent review, applicable physical acceptance
+and later cross-platform/public-release qualification under [RELEASING.md](RELEASING.md).
+This preparation changes no Project field, issue status, acceptance or release gate.
+Applying the reviewed patch in a writable primary checkout and any later manual
+Git publication remain separate steps; documentation/tracking synchronization is
+not complete.
+
 ## Verified publication record — 25 November 2026 UTC
 
 The six-document workflow/publication and preservation reconciliation was published
