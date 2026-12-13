@@ -1,5 +1,76 @@
 # Current development state
 
+## Session handoff — 6 December 2026 UTC
+
+Closeout for **5 December 2026 (America/Chicago)**. Primary and live GitHub
+`development` were verified at `ff9081197e3f02e4ecf1c4e385dca15a2c800cd2`;
+fetch/push `origin` is `https://github.com/Mrbruceybruce/argonaut-c64u.git`.
+The primary tracked tree and index were clean, with no unpublished development
+commits. This new handoff was prepared as a host patch because the Work mount
+is read-only: **not applied, staged, committed or published at preparation**.
+Application and any later publication must be verified separately; full
+synchronization is not claimed.
+
+The day's three-document reconciliation was published at
+[`ff908119`](https://github.com/Mrbruceybruce/argonaut-c64u/commit/ff9081197e3f02e4ecf1c4e385dca15a2c800cd2):
+CURRENT-STATE +84, ARGONAUT-ROADMAP +14 and CONFIGURATION-DEPENDENCIES +9,
+**107 additions, zero deletions**. [Test Lab #239](https://github.com/Mrbruceybruce/argonaut-c64u/actions/runs/47590175465)
+passed **8/8 jobs for that exact commit**. The
+[#24 publication record](https://github.com/Mrbruceybruce/argonaut-c64u/issues/24#issuecomment-7448863368)
+and [#49 cross-reference](https://github.com/Mrbruceybruce/argonaut-c64u/issues/49#issuecomment-7448868245)
+are present. Earlier preparation/application wording in all three documents is
+historical and does not leave that reconciliation unpublished. This closeout
+reran no application tests or hosted workflows and made no tracking changes.
+
+Live [Argonaut Development](https://github.com/users/Mrbruceybruce/projects/1)
+retains #23 **Open / Backlog / P0**, #18 **Open / In Progress / P0**, #24
+**Open / Backlog / P1**, and #49 **Closed / Not planned / Done / P0**.
+Issue [#18](https://github.com/Mrbruceybruce/argonaut-c64u/issues/18) now explicitly
+preserves the old GTK deferral as historical and records the bounded geometry
+follow-up as complete. Its existing completion record reports 27/27 GTK tests
+and 480 px; unavailable historical per-test artifacts were not reverified.
+The parent remains open for #23 and its unchanged acceptance requirements.
+
+**Next recommended development step, still unapproved:** agree a bounded #23
+offline incident-capture preparation and independent-review slice. No bundle
+was prepared or executed under this proposal; no application correction was
+selected. The hang's trigger, mechanism and root cause remain unknown. Existing
+[mainloop diagnostics](MAINLOOP-DIAGNOSTICS.md) have 20 deterministic tests, but
+their Python watchdog cannot run during an indefinite native-code hold of the
+GIL. Previous physical sessions provide bounded non-reproduction only; the
+[15 November record](https://github.com/Mrbruceybruce/argonaut-c64u/issues/23#issuecomment-6897381452)
+includes no native capture or independent process-termination check.
+
+Before preparation, reverify the baseline and authorize an exact isolated
+workspace, source/tooling inventory, evidence destinations and resource limits.
+Neither `gdb` nor `py-spy` was on PATH at closeout; tool provisioning and actual
+attachment require separate authorization. The proposed bundle would cover
+Python reports, bounded native-thread capture, process identity, preservation,
+an operator runbook and independently verified process termination. Freeze
+synthetic case identities/counts, deadlines and success criteria: healthy control,
+Python/native-GIL stalls, wrong/reused identity, process exit, permission denial,
+capture timeout/detach, evidence size/privacy and child cleanup. Preparation
+would stop at independent review; execution, correction, physical C64U acceptance
+and publication remain separate gates under [DEVELOPMENT.md](DEVELOPMENT.md).
+
+All seven existing untracked artifacts match the preceding session's hashes,
+sizes and modes. Four available auxiliary worktrees remain clean and preserved;
+the absent `/tmp/argonaut-p44-registration` remains registered and unpruned.
+Historical branches, OBS work outside development and the pre-migration stash
+remain separate; their global publication status is not certified. No hardware,
+cleanup or Git publication operation occurred in this closeout.
+
+The [5 December evidence reconciliation](#documentation-reconciliation--5-december-2026)
+and [preservation audit](ISSUE24-PRESERVATION-AUDIT.md) retain their limits:
+R4 88/88 and topology 22/22 are bounded synthetic passes; gateway static review
+is FAIL with 0/119 executed. Missing candidate/run evidence and archive recovery
+remain unresolved; the workspace policy remains proposed. Production mediation,
+native Flash lifecycle/save-path integration and applicable physical acceptance
+remain incomplete. LED Apply containment, unknown lockup/indirect Auto SID risks,
+Bruce's residual-risk ownership, #49 criteria 2/3/5/6/7/8 unmet under #24,
+incomplete C1, #48 tooling-only scope, #26/RM-026/028/029 gates, Beige B 1581
+NOT TESTED and the historical 114/115 qualification remain unchanged.
+
 ## Documentation application status — 6 December 2026 UTC
 
 The 95-line, three-document reconciliation is **applied locally, uncommitted and unpublished**.

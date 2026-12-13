@@ -1,5 +1,19 @@
 # Argonaut roadmap
 
+## Session handoff — 6 December 2026 UTC
+
+See the [current-state handoff](CURRENT-STATE.md#session-handoff--6-december-2026-utc)
+for the 5 December local-session closeout. The prior three-document reconciliation
+is published at `ff9081197e3f02e4ecf1c4e385dca15a2c800cd2` (107 additions,
+zero deletions), with Test Lab #239 8/8 PASS and #24/#49 tracking notes recorded.
+Its preparation/application wording below is historical. This new handoff was
+prepared as an unapplied, unpublished host patch on the read-only Work mount.
+P0 stabilization remains first: #18 In Progress; #23 Backlog. The bounded #18
+geometry follow-up is complete; #23 remains unresolved. Offline incident-capture
+preparation and independent review are recommended, **not authorized or executed**.
+Issue #24 remains Backlog/P1; #49 remains Closed/Not planned/Done with obligations
+under #24. Acceptance, containment, dependency and release gates are unchanged.
+
 ## Documentation application status — 6 December 2026 UTC
 
 The 95-line reconciliation is **applied locally, uncommitted and unpublished**;
