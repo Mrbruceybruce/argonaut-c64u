@@ -462,7 +462,6 @@ jobs:
     timeout-minutes: 30
     env:
       ARGONAUT_CI_JOB: argonaut-${{ github.run_id }}-fw121-${{ github.run_attempt }}
-      FW121_ROOT: ${{ runner.temp }}/argonaut-fw121-${{ github.run_id }}-${{ github.run_attempt }}
       FW121_APPROVED_COMMIT: ${{ inputs.qualification_commit }}
       FW121_WORKFLOW_SHA: ${{ github.workflow_sha }}
       FW121_GTK_ONLY: ${{ inputs.gtk_only }}
@@ -473,6 +472,8 @@ jobs:
         with:
           persist-credentials: false
       - name: Verify delivery and prepare bounded hosted environment
+        env:
+          FW121_ROOT: ${{ runner.temp }}/argonaut-fw121-${{ github.run_id }}-${{ github.run_attempt }}
         timeout-minutes: 9
         shell: bash
         run: |
@@ -545,6 +546,8 @@ jobs:
           date -u +%FT%TZ > "$FW121_ROOT/archive/setup-end.txt"
           touch "$FW121_ROOT/setup-complete"
       - name: Execute the frozen normal supplement once
+        env:
+          FW121_ROOT: ${{ runner.temp }}/argonaut-fw121-${{ github.run_id }}-${{ github.run_attempt }}
         timeout-minutes: 16
         shell: bash
         run: |
@@ -570,6 +573,8 @@ jobs:
           date -u +%FT%TZ > "$FW121_ROOT/archive/run-end.txt"
           exit "$rc"
       - name: Verify independent cleanup and seal complete or partial evidence
+        env:
+          FW121_ROOT: ${{ runner.temp }}/argonaut-fw121-${{ github.run_id }}-${{ github.run_attempt }}
         id: seal
         if: always()
         timeout-minutes: 2
@@ -674,6 +679,8 @@ jobs:
           printf 'archive_ready=true\n' >> "$GITHUB_OUTPUT" || exit 1
           exit "$failed"
       - name: Preserve sealed evidence including failed or incomplete runs
+        env:
+          FW121_ROOT: ${{ runner.temp }}/argonaut-fw121-${{ github.run_id }}-${{ github.run_attempt }}
         if: ${{ always() && steps.seal.outputs.archive_ready == 'true' }}
         timeout-minutes: 2
         uses: actions/upload-artifact@v7
