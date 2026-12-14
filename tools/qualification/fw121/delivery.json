@@ -1,0 +1,15 @@
+{
+  "baseline_commit": "9c6b69a45692e3e5a4b156470042b074b4a42c66",
+  "packet_manifest_sha256": "6e9644728f689c056c21249d83da4a212cb35444e1cbcc28f3ad4e2f0eada7ff",
+  "independent_review_sha256": "9b684f8aef5eb5e40c1fb4c32c983cb7e6e75163d2e3f227d01614560424e1a1",
+  "archive_sha256": "5b66f1d0e096796d3bb99f03672f0723b549d737e07ebe66c92e4815a9f4282e",
+  "archive_size": 15621628,
+  "source_seal_sha256": "e4a0ddc3536e0b597ad639b040ab3650674957d57911ff7f5bb2f183d282688b",
+  "source_seal_mode": "0o664",
+  "files": 578,
+  "source_bytes": 23003907,
+  "firmware_cases": 13,
+  "firmware_checks": 32,
+  "unchanged_methods": 26,
+  "top_level_methods": 39
+}

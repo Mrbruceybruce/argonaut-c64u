@@ -12,12 +12,21 @@ name: Argonaut Test Lab
         type: boolean
         default: false
 
+      firmware121_only:
+        description: Run only the frozen Issue 50 firmware supplement
+        type: boolean
+        default: false
+      qualification_commit:
+        description: Reviewed published qualification commit (required for firmware121_only)
+        type: string
+        default: ''
+
 permissions:
   contents: read
 
 jobs:
   offline-checks:
-    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.gtk_only }}
+    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.gtk_only && !inputs.firmware121_only) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
@@ -78,7 +87,7 @@ jobs:
           if-no-files-found: warn
 
   python-unit:
-    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.gtk_only }}
+    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.gtk_only && !inputs.firmware121_only) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -148,7 +157,7 @@ jobs:
           if-no-files-found: warn
 
   python-regression:
-    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.gtk_only }}
+    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.gtk_only && !inputs.firmware121_only) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -218,7 +227,7 @@ jobs:
           if-no-files-found: warn
 
   media-regression:
-    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.gtk_only }}
+    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.gtk_only && !inputs.firmware121_only) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
@@ -279,6 +288,7 @@ jobs:
           if-no-files-found: warn
 
   gtk-regression:
+    if: ${{ !inputs.firmware121_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -358,7 +368,7 @@ jobs:
           if-no-files-found: warn
 
   markdown-validation:
-    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.gtk_only }}
+    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.gtk_only && !inputs.firmware121_only) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
@@ -445,3 +455,231 @@ jobs:
           path: markdown-results/
           retention-days: 14
           if-no-files-found: warn
+
+  firmware121-qualification:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.firmware121_only }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      ARGONAUT_CI_JOB: argonaut-${{ github.run_id }}-fw121-${{ github.run_attempt }}
+      FW121_ROOT: ${{ runner.temp }}/argonaut-fw121-${{ github.run_id }}-${{ github.run_attempt }}
+      FW121_APPROVED_COMMIT: ${{ inputs.qualification_commit }}
+      FW121_WORKFLOW_SHA: ${{ github.workflow_sha }}
+      FW121_GTK_ONLY: ${{ inputs.gtk_only }}
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v5
+        timeout-minutes: 1
+        with:
+          persist-credentials: false
+      - name: Verify delivery and prepare bounded hosted environment
+        timeout-minutes: 9
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -m 700 "$FW121_ROOT"
+          mkdir "$FW121_ROOT/archive" "$FW121_ROOT/mount"
+          printf '%s\n' "$ARGONAUT_CI_JOB" > "$FW121_ROOT/owner"
+          date -u +%FT%TZ > "$FW121_ROOT/archive/setup-start.txt"
+          # This helper bounds both command file writes and the shared setup log.
+          logged() { (ulimit -f 1024; "$@") >> "$FW121_ROOT/archive/setup.log" 2>&1; }
+          small() { (ulimit -f 64; "$@"); }
+          {
+            printf 'commit=%s\nworkflow_sha=%s\nrun_id=%s\nattempt=%s\n' \
+              "$GITHUB_SHA" "$FW121_WORKFLOW_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
+            printf 'ImageOS=%s\nImageVersion=%s\n' "${ImageOS:-unknown}" "${ImageVersion:-unknown}"
+            uname -a
+          } > "$FW121_ROOT/archive/identity.txt"
+          test "$GITHUB_REF" = refs/heads/qualification/issue50-fw121-hosted-r1
+          test "$FW121_GTK_ONLY" = false
+          [[ "$FW121_APPROVED_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$FW121_APPROVED_COMMIT"
+          test "$GITHUB_SHA" = "$FW121_APPROVED_COMMIT"
+          test "$FW121_WORKFLOW_SHA" = "$FW121_APPROVED_COMMIT"
+          test "$(id -u)" -ne 0
+          test "$(id -g)" -ne 0
+          /usr/bin/python3 tools/qualification/fw121/verify_source.py "$FW121_ROOT/source" \
+            > "$FW121_ROOT/archive/source-identity.json" 2> "$FW121_ROOT/archive/delivery-error.log"
+          cp tools/qualification/fw121/delivery.json "$FW121_ROOT/archive/delivery.json"
+          cp "$FW121_ROOT/source/tests/fw121-selection.json" "$FW121_ROOT/archive/selection.json"
+          logged timeout 10s docker version
+          logged timeout 10s docker info
+          logged timeout --kill-after=5s 60s docker pull ubuntu:24.04
+          small timeout 10s docker image inspect ubuntu:24.04 > "$FW121_ROOT/archive/base-image.json"
+          base=$(timeout 10s docker image inspect --format '{{index .RepoDigests 0}}' ubuntu:24.04)
+          [[ "$base" =~ ^ubuntu@sha256:[0-9a-f]{64}$ ]]
+          # Existing dependency-only build: no source context and no test/application imports.
+          sed "s|^FROM ubuntu:24.04$|FROM $base|" "$FW121_ROOT/source/tests/ci/Dockerfile" |
+            logged timeout --kill-after=5s 420s docker build --tag argonaut-ci:fw121 -
+          small timeout 10s docker image inspect argonaut-ci:fw121 > "$FW121_ROOT/archive/built-image.json"
+          image=$(timeout 10s docker image inspect --format '{{.Id}}' argonaut-ci:fw121)
+          [[ "$image" =~ ^sha256:[0-9a-f]{64}$ ]]
+          printf '%s\n' "$image" > "$FW121_ROOT/image-id"
+          # Only this newly created regular file is formatted. No existing device is used.
+          test ! -e "$FW121_ROOT/evidence.img"
+          fallocate -l 100663296 "$FW121_ROOT/evidence.img"
+          # Formatter writes may reach 96 MiB; its separate log writer stays at 1 MiB.
+          # pipefail stops setup if either formatting or bounded logging fails.
+          (ulimit -f 98304; timeout 15s mkfs.ext4 -q -F -m 0 "$FW121_ROOT/evidence.img") 2>&1 |
+            (ulimit -f 1024; cat >> "$FW121_ROOT/archive/setup.log")
+          logged timeout 10s sudo -n mount -o loop,nodev,nosuid "$FW121_ROOT/evidence.img" "$FW121_ROOT/mount"
+          loop=$(timeout 5s findmnt -rn --mountpoint "$FW121_ROOT/mount" -o SOURCE)
+          [[ "$loop" =~ ^/dev/loop[0-9]+$ ]]
+          backing=$(timeout 5s sudo -n losetup --list --noheadings --output BACK-FILE "$loop")
+          test "$backing" = "$FW121_ROOT/evidence.img"
+          printf '%s\n' "$loop" > "$FW121_ROOT/loop-device"
+          logged timeout 5s sudo -n chown "$(id -u):$(id -g)" "$FW121_ROOT/mount"
+          /usr/bin/python3 - <<'PY' > "$FW121_ROOT/archive/storage.json"
+          import json, os
+          from pathlib import Path
+          p = Path(os.environ['FW121_ROOT']) / 'mount'
+          s = os.statvfs(p)
+          capacity, available = s.f_blocks * s.f_frsize, s.f_bavail * s.f_frsize
+          if not (0 < capacity <= 96*1024*1024 and available >= 64*1024*1024):
+              raise SystemExit('Evidence capacity/free-space prerequisite failed')
+          if any(q.is_symlink() for q in (p, *p.parents)) or (p / 'run').exists():
+              raise SystemExit('Evidence path is not fresh and direct')
+          print(json.dumps({'capacity_bytes': capacity, 'available_bytes': available,
+                            'exclusive_new_filesystem': True, 'runtime_max_bytes': capacity+150994944}))
+          PY
+          date -u +%FT%TZ > "$FW121_ROOT/archive/setup-end.txt"
+          touch "$FW121_ROOT/setup-complete"
+      - name: Execute the frozen normal supplement once
+        timeout-minutes: 16
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "$FW121_ROOT/setup-complete"
+          test "$(cat "$FW121_ROOT/owner")" = "$ARGONAUT_CI_JOB"
+          image=$(cat "$FW121_ROOT/image-id")
+          [[ "$image" =~ ^sha256:[0-9a-f]{64}$ ]]
+          cd "$FW121_ROOT/source"
+          date -u +%FT%TZ > "$FW121_ROOT/archive/run-start.txt"
+          start=$(date +%s)
+          # The public runner keeps its internal 300/600/60-second limits.
+          # This external bound allows at most 960 seconds, including escalation.
+          set +e
+          timeout --signal=TERM --kill-after=5s 955s /usr/bin/python3 -u tests/run_ci_tests.py \
+            --suite python-regression --isolation docker --docker-image "$image" \
+            --output "$FW121_ROOT/mount/run" \
+            > "$FW121_ROOT/mount/runner-console.log" 2>&1
+          rc=$?
+          set -e
+          finish=$(date +%s)
+          printf 'exit_code=%s\nwall_seconds=%s\n' "$rc" "$((finish-start))" > "$FW121_ROOT/archive/run-status.txt"
+          date -u +%FT%TZ > "$FW121_ROOT/archive/run-end.txt"
+          exit "$rc"
+      - name: Verify independent cleanup and seal complete or partial evidence
+        id: seal
+        if: always()
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -uo pipefail
+          test -f "$FW121_ROOT/owner" || exit 1
+          test "$(cat "$FW121_ROOT/owner")" = "$ARGONAUT_CI_JOB" || exit 1
+          failed=0
+          date -u +%FT%TZ > "$FW121_ROOT/archive/finalize-start.txt" || failed=1
+          # Cleanup control cannot be suppressed by a full 96-MiB runtime volume.
+          # Bounded retries reconcile an interrupted create, never retry a test.
+          timeout --signal=TERM --kill-after=5s 45s bash -s <<'CLEANUP' > "$FW121_ROOT/archive/cleanup.txt" 2>&1
+          set -uo pipefail
+          failed=0
+          attempts=1
+          if [ -f "$FW121_ROOT/mount/run/create-pending.json" ]; then attempts=10; failed=1; fi
+          for ((attempt=1; attempt<=attempts; attempt++)); do
+            ids=$(timeout --kill-after=1s 1s docker ps -aq --filter "label=argonaut.ci-job=$ARGONAUT_CI_JOB" 2>/dev/null)
+            queried=$?
+            printf 'query_%s_exit=%s\n' "$attempt" "$queried" || failed=1
+            if [ "$queried" -ne 0 ]; then failed=1; fi
+            if [ -n "$ids" ]; then
+              timeout --kill-after=1s 1s docker rm --force $ids >/dev/null 2>&1
+              removed=$?
+              printf 'remove_%s_exit=%s\n' "$attempt" "$removed" || failed=1
+              if [ "$removed" -ne 0 ]; then failed=1; fi
+            fi
+            if [ "$attempts" -gt 1 ]; then sleep 1; fi
+          done
+          remaining=$(timeout --kill-after=1s 1s docker ps -aq --filter "label=argonaut.ci-job=$ARGONAUT_CI_JOB" 2>/dev/null)
+          queried=$?
+          printf 'final_query_exit=%s\nremaining=%s\n' "$queried" "$remaining" || failed=1
+          if [ "$queried" -ne 0 ] || [ -n "$remaining" ]; then failed=1; fi
+          if [ "$attempts" -gt 1 ]; then echo 'Unresolved create remains a failure despite empty listings'; fi
+          printf 'independent_cleanup_exit=%s\n' "$failed" || failed=1
+          exit "$failed"
+          CLEANUP
+          cleanup_rc=$?
+          if [ "$cleanup_rc" -ne 0 ]; then failed=1; fi
+          printf 'cleanup_command_exit=%s\n' "$cleanup_rc" > "$FW121_ROOT/archive/finalization.txt" || failed=1
+          # Bound flushing/unmounting; a forced/lazy unmount is never used.
+          mounted=0
+          source=$(timeout --kill-after=1s 2s findmnt -rn --mountpoint "$FW121_ROOT/mount" -o SOURCE)
+          queried=$?
+          if [ "$queried" -eq 0 ]; then
+            backing=$(timeout --kill-after=1s 2s sudo -n losetup --list --noheadings --output BACK-FILE "$source")
+            if [ "$?" -eq 0 ] && [ "$backing" = "$FW121_ROOT/evidence.img" ]; then
+              timeout --kill-after=1s 5s sync -f "$FW121_ROOT/mount" || failed=1
+              timeout --kill-after=1s 5s sudo -n umount "$FW121_ROOT/mount" || failed=1
+            else
+              failed=1
+            fi
+          elif [ "$queried" -ne 1 ]; then
+            failed=1
+          fi
+          if timeout --kill-after=1s 2s findmnt -rn --mountpoint "$FW121_ROOT/mount" >/dev/null; then
+            mounted=1; failed=1
+          else
+            if [ "$?" -ne 1 ]; then mounted=1; failed=1; fi
+          fi
+          loops=$(timeout --kill-after=1s 2s sudo -n losetup -j "$FW121_ROOT/evidence.img")
+          if [ "$?" -ne 0 ] || [ -n "$loops" ]; then failed=1; fi
+          if [ -f "$FW121_ROOT/evidence.img" ]; then
+            if [ "$mounted" -eq 0 ] && [ -z "$loops" ] && [ "$cleanup_rc" -eq 0 ] && [ "$failed" -eq 0 ]; then
+              mv "$FW121_ROOT/evidence.img" "$FW121_ROOT/archive/evidence.img" || failed=1
+              printf 'image_state=unmounted\n' >> "$FW121_ROOT/archive/finalization.txt" || failed=1
+            else
+              # A bounded byte copy retains failure evidence; no consistency claim.
+              timeout --kill-after=1s 10s dd if="$FW121_ROOT/evidence.img" \
+                of="$FW121_ROOT/archive/partial-evidence.img" bs=1048576 count=96 status=none || failed=1
+              printf 'image_state=PARTIAL_UNVERIFIED\n' >> "$FW121_ROOT/archive/finalization.txt" || failed=1
+              failed=1
+            fi
+          else
+            printf 'image_state=NOT_CREATED\n' >> "$FW121_ROOT/archive/finalization.txt" || failed=1
+            failed=1
+          fi
+          if [ ! -f "$FW121_ROOT/archive/run-status.txt" ]; then
+            printf 'exit_code=UNREACHED_OR_INTERRUPTED\n' > "$FW121_ROOT/archive/run-status.txt" || failed=1
+            failed=1
+          fi
+          printf 'finalization_exit=%s\nmanual_32_plus_26_reconciliation=REQUIRED\n' "$failed" >> "$FW121_ROOT/archive/finalization.txt" || failed=1
+          date -u +%FT%TZ > "$FW121_ROOT/archive/finalize-end.txt" || failed=1
+          # Outer administrative records <=4 MiB; one raw image <=96 MiB.
+          /usr/bin/python3 - <<'PY'
+          import os
+          from pathlib import Path
+          root = Path(os.environ['FW121_ROOT']) / 'archive'
+          files = list(root.iterdir())
+          if any(p.is_symlink() or not p.is_file() for p in files):
+              raise SystemExit('Nonregular archive entry')
+          images = [p for p in files if p.suffix == '.img']
+          if len(images) > 1 or any(p.stat().st_size > 96*1024*1024 for p in images):
+              raise SystemExit('Image export exceeds bound')
+          if sum(p.stat().st_size for p in files if p not in images) > 4*1024*1024-16384:
+              raise SystemExit('Administrative export exceeds bound')
+          PY
+          size_rc=$?
+          if [ "$size_rc" -ne 0 ]; then exit 1; fi
+          (cd "$FW121_ROOT/archive" && sha256sum -- * > MANIFEST.sha256) || exit 1
+          printf 'archive_ready=true\n' >> "$GITHUB_OUTPUT" || exit 1
+          exit "$failed"
+      - name: Preserve sealed evidence including failed or incomplete runs
+        if: ${{ always() && steps.seal.outputs.archive_ready == 'true' }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@v7
+        with:
+          name: fw121-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.FW121_ROOT }}/archive/
+          retention-days: 14
+          if-no-files-found: error
+          compression-level: 0
